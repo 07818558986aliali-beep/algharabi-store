@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// قواعد الأمان — هي التي تمنع غير المالك من التعديل فعلياً.
+// إذا غيّرت إيميل المالك: عدّله هنا وفي config.js (OWNER_EMAIL) ثم Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == '07818558986aliali@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // طلب جديد من زبون (بدون تسجيل دخول) — حقول محددة وبأحجام محدودة
+    function validOrder() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['createdAt', 'status', 'name', 'phone', 'note', 'kind', 'title', 'details', 'price', 'lang'])
+        && d.keys().hasAll(['createdAt', 'status', 'phone', 'kind', 'title', 'details', 'price'])
+        && d.createdAt == request.time
+        && d.status == 'new'
+        && d.phone is string && d.phone.size() >= 6 && d.phone.size() <= 25
+        && (!('name' in d) || (d.name is string && d.name.size() <= 80))
+        && (!('note' in d) || (d.note is string && d.note.size() <= 500))
+        && d.title is string && d.title.size() <= 200
+        && d.details is string && d.details.size() <= 400
+        && d.price is number
+        && d.kind in ['part', 'item']
+        && (!('lang' in d) || d.lang in ['ar', 'en']);
+    }
+
+    // الإعدادات / الأجهزة / الأيتمات: الكل يقرأ، المالك فقط يكتب
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+    match /models/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+    match /items/{id} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // الطلبات: أي زبون يقدر ينشئ طلب، لكن القراءة والتعديل والحذف للمالك فقط
+    match /orders/{id} {
+      allow create: if validOrder();
+      allow read, update, delete: if isOwner();
+    }
+
+    // أي شيء آخر ممنوع
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
