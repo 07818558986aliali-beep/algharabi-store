@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.app_07818558986aliali_beep.twa",
+      "sha256_cert_fingerprints": [
+        "E4:A8:51:79:EC:B1:4D:59:30:1B:E0:BA:26:64:3C:39:29:C1:92:E5:6A:CD:19:EE:62:3D:C7:05:25:37:B0:3B"
+      ]
+    }
+  }
+]
